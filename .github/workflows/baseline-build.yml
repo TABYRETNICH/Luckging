@@ -102,9 +102,13 @@ jobs:
           test -f "$system_curl"
           test -f "$system_curl_headers/curl/curl.h"
           printf '::notice title=Curl selection::Using Ubuntu curl library and headers; other bundled libraries remain preferred.\n'
+          # Force the project's pinned GoogleTest download: it provides both
+          # gtest and gmock, while finding system gtest alone omits gmock.
+          printf '::notice title=Test dependencies::Using the project-managed GoogleTest and GoogleMock.\n'
           cmake -S . -B build -G Ninja \
             -DCMAKE_BUILD_TYPE=Release -DVULKAN=OFF \
             -DPREFER_BUNDLED_LIBS=ON -DCLIENT=ON \
+            -DDOWNLOAD_GTEST=ON -DCMAKE_DISABLE_FIND_PACKAGE_GTest=TRUE \
             "-DCURL_LIBRARY=$system_curl" "-DCURL_INCLUDEDIR=$system_curl_headers" 2>&1 | tee baseline-logs/configure.log
           test -f build/build.ninja
           grep -E '^(CLIENT|VIDEORECORDER|VULKAN|PREFER_BUNDLED_LIBS):BOOL=' build/CMakeCache.txt | tee baseline-logs/features.log
