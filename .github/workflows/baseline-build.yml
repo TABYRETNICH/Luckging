@@ -76,6 +76,9 @@ jobs:
               libwavpack-dev libssl-dev zlib1g-dev libgl1-mesa-dev \
               libdbus-1-dev libpulse-dev libgtest-dev
           } 2>&1 | tee baseline-logs/versions.log
+          while IFS= read -r line; do
+            printf '::notice title=Baseline environment::%s\n' "$line"
+          done < baseline-logs/versions.log
 
       - name: Configure Release client with Ninja and OpenGL
         shell: bash
@@ -106,6 +109,20 @@ jobs:
         run: |
           set -o pipefail
           cmake --build build --target run_tests 2>&1 | tee baseline-logs/tests.log
+
+      - name: Annotate build diagnostics
+        if: always()
+        shell: bash
+        run: |
+          for log in baseline-logs/configure.log baseline-logs/client-build.log baseline-logs/everything-build.log baseline-logs/tests.log; do
+            if [[ -f "$log" ]]; then
+              grep -Ei '(^FAILED:|fatal error|error:|undefined reference|CMake (Error|Warning)|ninja: (error|build stopped))' "$log" | tail -n 30 | while IFS= read -r line; do
+                line=${line//'%'/'%25'}
+                line=${line//$'\r'/'%0D'}
+                printf '::warning title=Baseline diagnostic::%s: %s\n' "$log" "$line"
+              done || true
+            fi
+          done
 
       - name: Upload baseline logs
         if: always()
