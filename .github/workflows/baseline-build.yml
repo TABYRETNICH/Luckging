@@ -76,17 +76,36 @@ jobs:
               libwavpack-dev libssl-dev zlib1g-dev libgl1-mesa-dev \
               libdbus-1-dev libpulse-dev libgtest-dev
           } 2>&1 | tee baseline-logs/versions.log
-          while IFS= read -r line; do
-            printf '::notice title=Baseline environment::%s\n' "$line"
-          done < baseline-logs/versions.log
+          printf '::notice title=Tool versions::%s; %s; %s; %s; %s; %s; %s\n' \
+            "$(. /etc/os-release; echo "$PRETTY_NAME")" "$(gcc --version | head -n 1)" \
+            "$(g++ --version | head -n 1)" "$(cmake --version | head -n 1)" \
+            "Ninja $(ninja --version)" "$(rustc --version)" "$(cargo --version)"
+          packages=$(dpkg-query -W -f='${Package}=${Version}; ' build-essential cmake ninja-build pkg-config python3 git \
+            libfreetype6-dev libnotify-dev libsdl2-dev libsqlite3-dev \
+            libavcodec-dev libavformat-dev libavutil-dev libswresample-dev \
+            libswscale-dev libx264-dev libpng-dev libglew-dev \
+            libcurl4-openssl-dev libogg-dev libopus-dev libopusfile-dev \
+            libwavpack-dev libssl-dev zlib1g-dev libgl1-mesa-dev \
+            libdbus-1-dev libpulse-dev libgtest-dev)
+          printf '::notice title=Installed packages::%s\n' "$packages"
 
       - name: Configure Release client with Ninja and OpenGL
         shell: bash
         run: |
           set -o pipefail
+          # The audited bundled Linux curl stub lacks curl_easy_perform/send/recv,
+          # which BestClient's Twitch chat needs. Keep other bundled libraries
+          # preferred, but use the complete Ubuntu curl development library.
+          multiarch=$(gcc -print-multiarch)
+          system_curl="/usr/lib/$multiarch/libcurl.so"
+          system_curl_headers="/usr/include/$multiarch"
+          test -f "$system_curl"
+          test -f "$system_curl_headers/curl/curl.h"
+          printf '::notice title=Curl selection::Using Ubuntu curl library and headers; other bundled libraries remain preferred.\n'
           cmake -S . -B build -G Ninja \
             -DCMAKE_BUILD_TYPE=Release -DVULKAN=OFF \
-            -DPREFER_BUNDLED_LIBS=ON -DCLIENT=ON 2>&1 | tee baseline-logs/configure.log
+            -DPREFER_BUNDLED_LIBS=ON -DCLIENT=ON \
+            "-DCURL_LIBRARY=$system_curl" "-DCURL_INCLUDEDIR=$system_curl_headers" 2>&1 | tee baseline-logs/configure.log
           test -f build/build.ninja
           grep -E '^(CLIENT|VIDEORECORDER|VULKAN|PREFER_BUNDLED_LIBS):BOOL=' build/CMakeCache.txt | tee baseline-logs/features.log
           grep -qx 'CLIENT:BOOL=ON' build/CMakeCache.txt
