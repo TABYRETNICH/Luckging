@@ -1,0 +1,117 @@
+name: Luckging baseline Linux build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - arena/5cf4775c-luckging
+
+permissions:
+  contents: read
+
+jobs:
+  baseline-linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      CMAKE_BUILD_PARALLEL_LEVEL: 2
+      CARGO_BUILD_JOBS: 2
+      CARGO_HTTP_MULTIPLEXING: false
+    steps:
+      - name: Checkout source and recursive submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Prepare log directory
+        run: mkdir -p baseline-logs
+
+      - name: Verify submodules
+        shell: bash
+        run: |
+          set -o pipefail
+          git submodule status --recursive | tee baseline-logs/submodules.log
+          if git submodule status --recursive | grep -E '^[-+U]'; then
+            echo 'Submodule is not initialized, is at the wrong revision, or has a conflict' >&2
+            exit 1
+          fi
+          git submodule foreach --recursive 'git diff --exit-code && git diff --cached --exit-code'
+
+      - name: Install Linux build dependencies
+        shell: bash
+        run: |
+          set -o pipefail
+          sudo apt-get update 2>&1 | tee baseline-logs/apt-update.log
+          sudo apt-get install -y \
+            build-essential cmake ninja-build pkg-config python3 git \
+            libfreetype6-dev libnotify-dev libsdl2-dev libsqlite3-dev \
+            libavcodec-dev libavformat-dev libavutil-dev libswresample-dev \
+            libswscale-dev libx264-dev libpng-dev libglew-dev \
+            libcurl4-openssl-dev libogg-dev libopus-dev libopusfile-dev \
+            libwavpack-dev libssl-dev zlib1g-dev libgl1-mesa-dev \
+            libdbus-1-dev libpulse-dev libgtest-dev 2>&1 | tee baseline-logs/apt-install.log
+
+      - name: Install stable Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Record tool and package versions
+        shell: bash
+        run: |
+          set -o pipefail
+          {
+            cat /etc/os-release
+            gcc --version
+            g++ --version
+            cmake --version
+            ninja --version
+            rustc --version --verbose
+            cargo --version
+            pkg-config --version
+            python3 --version
+            dpkg-query -W build-essential cmake ninja-build pkg-config python3 git \
+              libfreetype6-dev libnotify-dev libsdl2-dev libsqlite3-dev \
+              libavcodec-dev libavformat-dev libavutil-dev libswresample-dev \
+              libswscale-dev libx264-dev libpng-dev libglew-dev \
+              libcurl4-openssl-dev libogg-dev libopus-dev libopusfile-dev \
+              libwavpack-dev libssl-dev zlib1g-dev libgl1-mesa-dev \
+              libdbus-1-dev libpulse-dev libgtest-dev
+          } 2>&1 | tee baseline-logs/versions.log
+
+      - name: Configure Release client with Ninja and OpenGL
+        shell: bash
+        run: |
+          set -o pipefail
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release -DVULKAN=OFF \
+            -DPREFER_BUNDLED_LIBS=ON -DCLIENT=ON 2>&1 | tee baseline-logs/configure.log
+          test -f build/build.ninja
+          grep -E '^(CLIENT|VIDEORECORDER|VULKAN|PREFER_BUNDLED_LIBS):BOOL=' build/CMakeCache.txt | tee baseline-logs/features.log
+          grep -qx 'CLIENT:BOOL=ON' build/CMakeCache.txt
+          grep -qx 'VIDEORECORDER:BOOL=ON' build/CMakeCache.txt
+
+      - name: Build client
+        shell: bash
+        run: |
+          set -o pipefail
+          cmake --build build --target game-client 2>&1 | tee baseline-logs/client-build.log
+
+      - name: Build all project targets
+        shell: bash
+        run: |
+          set -o pipefail
+          cmake --build build --target everything 2>&1 | tee baseline-logs/everything-build.log
+
+      - name: Run project tests
+        shell: bash
+        run: |
+          set -o pipefail
+          cmake --build build --target run_tests 2>&1 | tee baseline-logs/tests.log
+
+      - name: Upload baseline logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: baseline-linux-logs-${{ github.run_id }}
+          path: baseline-logs/
+          if-no-files-found: warn
+          retention-days: 30
