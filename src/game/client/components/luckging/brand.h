@@ -27,7 +27,7 @@ inline void DrawClover(IGraphics *pGraphics, const CUIRect &Rect, ColorRGBA Colo
 	pGraphics->QuadsBegin();
 	pGraphics->SetColor(Color);
 	IGraphics::CFreeformItem Stem(X - Size * 0.025f, Y + Size * 0.08f, X + Size * 0.025f, Y + Size * 0.08f,
-		X + Size * 0.13f, Y + Size * 0.47f, X + Size * 0.065f, Y + Size * 0.47f);
+		X + Size * 0.065f, Y + Size * 0.47f, X + Size * 0.13f, Y + Size * 0.47f);
 	pGraphics->QuadsDrawFreeform(&Stem, 1);
 	for(int SideX : {-1, 1})
 		for(int SideY : {-1, 1})

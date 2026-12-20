@@ -3202,6 +3202,7 @@ if(CLIENT)
     components/local_server.cpp
     components/local_server.h
     components/luckging/brand.h
+    components/luckging/layout.h
     components/mapimages.cpp
     components/mapimages.h
     components/maplayers.cpp
@@ -4114,6 +4115,7 @@ if((GTEST_FOUND OR DOWNLOAD_GTEST) AND SERVER)
     json_test.cpp
     jsonwriter_test.cpp
     linereader_test.cpp
+    luckging_layout_test.cpp
     mapbugs_test.cpp
     mapitems_test.cpp
     math_test.cpp

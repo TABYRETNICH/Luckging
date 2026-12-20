@@ -19,6 +19,7 @@
 #include <game/client/bc_menu_badges.h>
 #include <game/client/components/bestclient/version.h>
 #include <game/client/components/luckging/brand.h>
+#include <game/client/components/luckging/layout.h>
 // bestclient
 #include <game/client/gameclient.h>
 #include <game/client/ui.h>
@@ -39,8 +40,9 @@ void CMenusStart::RenderStartMenu(CUIRect MainView)
 		ColorRGBA(0.012f, 0.015f, 0.016f, 0.86f), ColorRGBA(0.015f, 0.034f, 0.028f, 0.83f),
 		IGraphics::CORNER_NONE, 0.0f);
 	const float Rounding = 10.0f;
-	const float LayoutScale = std::clamp(std::min(MainView.w / 720.0f, MainView.h / 480.0f), 0.55f, 1.0f);
-	const float VMargin = (MainView.w - std::min(380.0f * LayoutScale, MainView.w * 0.72f)) * 0.5f;
+	const auto Layout = LuckgingBrand::StartLayout(MainView.w, MainView.h);
+	const float LayoutScale = Layout.m_Scale;
+	const float VMargin = (MainView.w - Layout.m_Width) * 0.5f;
 	const float ExtMenuBottomOffset = 40.0f;
 
 	CUIRect Button;
@@ -90,17 +92,15 @@ void CMenusStart::RenderStartMenu(CUIRect MainView)
 	BcMenuBadges::DrawCornerNew(Graphics(), Ui(), TextRender(), Button);
 	// bestclient
 
-	const float LogoH = 108.0f * LayoutScale;
-	const float LogoGap = 18.0f * LayoutScale;
-	const float ButtonH = 40.0f * LayoutScale;
-	const float ButtonGap = 5.0f * LayoutScale;
+	const float LogoH = Layout.m_LogoHeight;
+	const float LogoGap = Layout.m_LogoGap;
+	const float ButtonH = Layout.m_ButtonHeight;
+	const float ButtonGap = Layout.m_ButtonGap;
 	constexpr int MenuButtonCount = 5;
-	const float ButtonsH = MenuButtonCount * ButtonH + (MenuButtonCount - 1) * ButtonGap;
-	const float TotalBlockH = LogoH + LogoGap + ButtonsH;
 
 	CUIRect Menu;
 	MainView.VMargin(VMargin, &Menu);
-	const float BlockStartY = MainView.y + std::max(0.0f, (MainView.h - TotalBlockH) * 0.42f);
+	const float BlockStartY = MainView.y + Layout.m_StartY;
 
 	CUIRect Brand = {Menu.x, BlockStartY, Menu.w, LogoH};
 	CUIRect Logo, Title, Subtitle;
