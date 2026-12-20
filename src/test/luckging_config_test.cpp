@@ -48,7 +48,8 @@ TEST(LuckgingConfig, LegacySettingsAndSaveReload)
 	ASSERT_TRUE(pStorage->CreateFolder("BestClient", IStorage::TYPE_SAVE));
 	IOHANDLE File = pStorage->OpenFile("settings_BestClient.cfg", IOFLAG_WRITE, IStorage::TYPE_SAVE);
 	ASSERT_NE(File, nullptr);
-	io_write_str(File, "bc_animations 0\nbc_main_menu_animation 0\nbc_seasonal_decorations 0\n");
+	const char Legacy[] = "bc_animations 0\nbc_main_menu_animation 0\nbc_seasonal_decorations 0\n";
+	ASSERT_EQ(io_write(File, Legacy, sizeof(Legacy) - 1), sizeof(Legacy) - 1);
 	ASSERT_EQ(io_close(File), 0);
 
 	unsigned Accent;
