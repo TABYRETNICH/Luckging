@@ -26,7 +26,7 @@ foreach ($File in $DataFiles) {
   if (-not (Test-Path -LiteralPath $Packaged -PathType Leaf)) { throw "Missing data/$Relative" }
   if ((Get-FileHash -Algorithm SHA256 -LiteralPath $File.FullName).Hash -ne (Get-FileHash -Algorithm SHA256 -LiteralPath $Packaged).Hash) { throw "Changed data/$Relative" }
 }
-Write-Host "Verified $($DataFiles.Count) source data files by SHA256"
+Write-Host "::notice title=Data verification::Verified $($DataFiles.Count) source data files by SHA256"
 
 # Check imports for the client, other packaged programs and all bundled DLLs.
 # Windows system and API-set DLLs are provided by the target OS, not copied.
@@ -43,7 +43,9 @@ foreach ($Binary in $Binaries) {
     }
   }
 }
-Write-Host "Validated imports for $($Binaries.Count) EXE/DLL files against package and Windows System32"
+Write-Host "::notice title=Dependency verification::Validated imports for $($Binaries.Count) EXE/DLL files against package and Windows System32"
+$Names = (Get-ChildItem $Root | ForEach-Object { $_.Name }) -join ", "
+Write-Host "::notice title=Package contents::$Names"
 Write-Host 'Top-level package files:'
 Get-ChildItem $Root | Select-Object Name, Length | Format-Table -AutoSize
 
@@ -56,8 +58,9 @@ Start-Sleep -Seconds 20
 $Process.Refresh()
 if ($Process.HasExited) {
   Write-Warning "Smoke process exited within 20s, exit code $($Process.ExitCode); GUI not verified"
+  Write-Host "::notice title=Smoke test::Process exited within 20s, code $($Process.ExitCode); GUI not verified"
 } else {
-  Write-Host 'Client process stayed alive for 20s; graphical output and interaction not verified'
+  Write-Host '::notice title=Smoke test::Client process stayed alive for 20s; graphical output and interaction not verified'
   Stop-Process -Id $Process.Id -Force
 }
 New-Item -ItemType Directory -Force artifacts | Out-Null
@@ -69,7 +72,7 @@ $CleanRoot = @(Get-ChildItem $Clean -Directory)[0].FullName
 $CrtDlls | Copy-Item -Destination $CleanRoot -Force
 Compress-Archive -Path $CleanRoot -DestinationPath artifacts/Luckging-Windows-x64-Release.zip -CompressionLevel Optimal
 if (-not (Test-Path artifacts/Luckging-Windows-x64-Release.zip -PathType Leaf)) { throw 'Final archive missing' }
-Write-Host "Final archive SHA256: $((Get-FileHash artifacts/Luckging-Windows-x64-Release.zip -Algorithm SHA256).Hash)"
+Write-Host "::notice title=Archive SHA256::$((Get-FileHash artifacts/Luckging-Windows-x64-Release.zip -Algorithm SHA256).Hash)"
 $Verify = Join-Path $env:RUNNER_TEMP 'luckging-final-verification'
 Expand-Archive -LiteralPath (Resolve-Path artifacts/Luckging-Windows-x64-Release.zip) -DestinationPath $Verify
 $FinalRoot = @(Get-ChildItem $Verify -Directory)
@@ -83,4 +86,4 @@ foreach ($File in $CleanFiles) {
   if (-not (Test-Path -LiteralPath $Restored -PathType Leaf)) { throw "Final archive missing $Relative" }
   if ((Get-FileHash -LiteralPath $File.FullName -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath $Restored -Algorithm SHA256).Hash) { throw "Final archive mismatch: $Relative" }
 }
-Write-Host "Final ZIP extracted and verified: $($FinalFiles.Count) files"
+Write-Host "::notice title=Final ZIP verification::Extracted and verified $($FinalFiles.Count) files by SHA256"

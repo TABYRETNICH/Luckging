@@ -41,7 +41,9 @@ jobs:
         run: |
           Write-Host "Source SHA: $env:GITHUB_SHA"
           Write-Host "Runner image: $env:ImageOS $env:ImageVersion"
-          Get-ComputerInfo | Select-Object WindowsProductName, WindowsVersion, OsBuildNumber | Format-List
+          $Os = Get-ComputerInfo
+          Write-Host "::notice title=Runner::Image $env:ImageOS $env:ImageVersion; $($Os.WindowsProductName) build $($Os.OsBuildNumber)"
+          $Os | Select-Object WindowsProductName, WindowsVersion, OsBuildNumber | Format-List
           cmake --version
           python --version
           rustc -Vv
@@ -54,6 +56,9 @@ jobs:
         run: |
           cmake -S . -B build-windows -G 'Visual Studio 17 2022' -A x64 -DCLIENT=ON -DVULKAN=OFF -DPREFER_BUNDLED_LIBS=ON -DDOWNLOAD_GTEST=OFF
           if ($LASTEXITCODE -ne 0) { throw 'CMake configure failed' }
+          $CompilerFile = Get-ChildItem build-windows/CMakeFiles -Recurse -Filter CMakeCXXCompiler.cmake | Select-Object -First 1
+          $Compiler = Select-String -Path $CompilerFile.FullName -Pattern 'set\(CMAKE_CXX_COMPILER_VERSION ' | Select-Object -First 1
+          Write-Host "::notice title=Compiler::$($Compiler.Line); redist $env:VCToolsRedistDir"
       - name: Build real game client
         shell: pwsh
         run: |
