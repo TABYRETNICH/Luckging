@@ -1,0 +1,76 @@
+name: Luckging Windows x64 Release
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - arena/5cf4775c-luckging
+    paths:
+      - '.github/workflows/windows-build.yml'
+      - '.github/scripts/windows-package-check.ps1'
+
+permissions:
+  contents: read
+
+env:
+  CARGO_HTTP_MULTIPLEXING: false
+
+jobs:
+  windows-build:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - name: Checkout source and recursive submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Set up MSVC x64
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Rust stable MSVC
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - name: Record environment
+        shell: pwsh
+        run: |
+          Write-Host "Source SHA: $env:GITHUB_SHA"
+          Write-Host "Runner image: $env:ImageOS $env:ImageVersion"
+          Get-ComputerInfo | Select-Object WindowsProductName, WindowsVersion, OsBuildNumber | Format-List
+          cmake --version
+          python --version
+          rustc -Vv
+          cargo --version
+          cmd /c 'cl /Bv 2>&1'
+          git submodule status --recursive
+          if ($LASTEXITCODE -ne 0) { throw 'Submodule status failed' }
+      - name: Configure Release x64 OpenGL
+        shell: pwsh
+        run: |
+          cmake -S . -B build-windows -G 'Visual Studio 17 2022' -A x64 -DCLIENT=ON -DVULKAN=OFF -DPREFER_BUNDLED_LIBS=ON -DDOWNLOAD_GTEST=OFF
+          if ($LASTEXITCODE -ne 0) { throw 'CMake configure failed' }
+      - name: Build real game client
+        shell: pwsh
+        run: |
+          cmake --build build-windows --config Release --target game-client --parallel 2
+          if ($LASTEXITCODE -ne 0) { throw 'Client build failed' }
+      - name: Build native portable package
+        shell: pwsh
+        run: |
+          cmake --build build-windows --config Release --target package_default --parallel 2
+          if ($LASTEXITCODE -ne 0) { throw 'Packaging failed' }
+      - name: Validate and prepare downloadable archive
+        shell: pwsh
+        run: ./.github/scripts/windows-package-check.ps1
+      - name: Upload Windows package
+        uses: actions/upload-artifact@v4
+        with:
+          name: Luckging-Windows-x64-Release
+          path: artifacts/Luckging-Windows-x64-Release.zip
+          if-no-files-found: error
+          retention-days: 30
