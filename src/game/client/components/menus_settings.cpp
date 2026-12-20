@@ -16,6 +16,7 @@
 
 #include <game/client/bc_menu_badges.h> // bestclient
 #include <game/client/components/menu_background.h>
+#include <game/client/components/luckging/brand.h>
 #include <game/client/gameclient.h>
 #include <game/client/ui.h>
 #include <game/client/ui_listbox.h> // bestclient
@@ -155,7 +156,8 @@ void CMenus::RenderSettings(CUIRect MainView)
 			Localize("Profiles"), // TClient
 			Localize("Configs"), // TClient
 			Localize("Credits"), // bestclient
-			BcLocalize("Training")};
+			BcLocalize("Training"),
+			"Luck"};
 		const float TabHeight = std::min(36.0f, (TabBar.h - 14.0f) / (SETTINGS_LENGTH - 2)); // bestclient
 		static CButtonContainer s_aTabButtons[SETTINGS_LENGTH];
 		const int TabCorners = NavOnLeft ? IGraphics::CORNER_L : IGraphics::CORNER_R;
@@ -474,4 +476,24 @@ bool CMenus::RenderHslaScrollbars(CUIRect *pRect, unsigned int *pColor, bool Alp
 		*pColor = Color.Pack(Alpha);
 	}
 	return PrevPackedColor != *pColor;
+}
+
+// Luckging settings; future TAS and Seasons pages can be added here when functional.
+void CMenus::RenderSettingsLuck(CUIRect MainView)
+{
+	CUIRect Header, Logo, Text, Row;
+	MainView.HSplitTop(std::min(82.0f, MainView.h * 0.3f), &Header, &MainView);
+	Header.VSplitLeft(std::min(Header.h, Header.w * 0.22f), &Logo, &Text);
+	Logo.Margin(6.0f, &Logo);
+	LuckgingBrand::DrawClover(Graphics(), Logo, LuckgingBrand::Accent());
+	Text.VSplitLeft(12.0f, nullptr, &Text);
+	Text.HSplitMid(&Row, &Text);
+	Ui()->DoLabel(&Row, "Luckging", std::min(30.0f, Row.h * 0.75f), TEXTALIGN_ML);
+	Ui()->DoLabel(&Text, BcLocalize("Make your own luck"), std::min(13.0f, Text.h * 0.6f), TEXTALIGN_ML);
+	MainView.HSplitTop(12.0f, nullptr, &MainView);
+	static CButtonContainer s_AccentReset;
+	DoLine_ColorPicker(&s_AccentReset, 25.0f, 13.0f, 8.0f, &MainView, BcLocalize("Luck accent color"), &g_Config.m_LuckAccentColor, color_cast<ColorRGBA>(ColorHSLA(DefaultConfig::LuckAccentColor)), false);
+	MainView.HSplitTop(22.0f, &Row, &MainView);
+	if(DoButton_CheckBox(&g_Config.m_BcMainMenuAnimation, BcLocalize("Main menu animations"), g_Config.m_BcMainMenuAnimation, &Row))
+		g_Config.m_BcMainMenuAnimation ^= 1;
 }

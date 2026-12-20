@@ -3201,6 +3201,7 @@ if(CLIENT)
     components/key_binder.h
     components/local_server.cpp
     components/local_server.h
+    components/luckging/brand.h
     components/mapimages.cpp
     components/mapimages.h
     components/maplayers.cpp

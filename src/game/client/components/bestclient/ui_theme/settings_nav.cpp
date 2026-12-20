@@ -170,6 +170,9 @@ namespace BestClientUiTheme
 		case SETTINGS_NAV_LEAF_BC_TRAINING:
 			Target.m_SettingsPage = CMenus::SETTINGS_TRAINING;
 			break;
+		case SETTINGS_NAV_LEAF_LUCK:
+			Target.m_SettingsPage = CMenus::SETTINGS_LUCK;
+			break;
 		case SETTINGS_NAV_LEAF_BC_INFO:
 			Target.m_SettingsPage = CMenus::SETTINGS_BESTCLIENT;
 			Target.m_BestClientTab = BC_TAB_INFO;
@@ -183,6 +186,8 @@ namespace BestClientUiTheme
 
 	int GroupForLeaf(int Leaf)
 	{
+		if(Leaf == SETTINGS_NAV_LEAF_LUCK)
+			return -1;
 		if(Leaf >= SETTINGS_NAV_LEAF_TC_SETTINGS && Leaf <= SETTINGS_NAV_LEAF_TC_CONFIGS)
 			return SETTINGS_NAV_GROUP_TCLIENT;
 		if(Leaf >= SETTINGS_NAV_LEAF_BC_VISUALS && Leaf <= SETTINGS_NAV_LEAF_BC_INFO)
@@ -233,6 +238,7 @@ namespace BestClientUiTheme
 			default: return SETTINGS_NAV_LEAF_TC_SETTINGS;
 			}
 		case CMenus::SETTINGS_TRAINING: return SETTINGS_NAV_LEAF_BC_TRAINING;
+		case CMenus::SETTINGS_LUCK: return SETTINGS_NAV_LEAF_LUCK;
 		case CMenus::SETTINGS_BESTCLIENT:
 			switch(BestClientTab)
 			{
@@ -332,7 +338,7 @@ static void LoadSettingsNavExpanded(bool *pExpanded, int CurGroup)
 		if(pExpanded[Group])
 			AnyExpanded = true;
 	}
-	if(!AnyExpanded)
+	if(!AnyExpanded && CurGroup >= 0 && CurGroup < BestClientUiTheme::SETTINGS_NAV_GROUP_COUNT)
 		pExpanded[CurGroup] = true;
 }
 
@@ -431,9 +437,16 @@ void CMenus::RenderSettingsNavNewStyle(CUIRect &TabBar)
 	int aVisibleLeaves[SETTINGS_NAV_LEAF_COUNT];
 	int VisibleCount = 0;
 
+	// Luck is a top-level page, independent of the expandable upstream groups.
+	CUIRect LuckButton;
+	TabBar.HSplitTop(4.0f, nullptr, &TabBar);
+	TabBar.HSplitTop(GroupH, &LuckButton, &TabBar);
+	if(DoButton_MenuTab(&s_aLeafButtons[SETTINGS_NAV_LEAF_LUCK], "Luck", CurLeaf == SETTINGS_NAV_LEAF_LUCK, &LuckButton, NavCorners, nullptr, nullptr, nullptr, nullptr, 10.0f, nullptr, true, IGraphics::CORNER_NONE, -1.0f, ExploreLock ? 0.35f : 1.0f) && !ExploreLock)
+		ApplyLeaf(this, SETTINGS_NAV_LEAF_LUCK);
+
 	for(int Group = 0; Group < SETTINGS_NAV_GROUP_COUNT; ++Group)
 	{
-		TabBar.HSplitTop(Group == 0 ? 4.0f : GroupGap, nullptr, &TabBar);
+		TabBar.HSplitTop(GroupGap, nullptr, &TabBar);
 		CUIRect GroupButton;
 		TabBar.HSplitTop(GroupH, &GroupButton, &TabBar);
 		const bool Expanded = s_aExpandedGroup[Group];
@@ -595,6 +608,11 @@ void CMenus::RenderSettingsPage(CUIRect MainView)
 	{
 		GameClient()->m_MenuBackground.ChangePosition(CMenuBackground::POS_SETTINGS_PLAYER);
 		RenderSettingsTClientConfigs(MainView);
+	}
+	else if(g_Config.m_UiSettingsPage == SETTINGS_LUCK)
+	{
+		GameClient()->m_MenuBackground.ChangePosition(CMenuBackground::POS_SETTINGS_GENERAL);
+		RenderSettingsLuck(MainView);
 	}
 	else if(g_Config.m_UiSettingsPage == SETTINGS_TRAINING)
 	{

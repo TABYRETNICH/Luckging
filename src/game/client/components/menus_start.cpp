@@ -13,10 +13,12 @@
 #include <generated/client_data.h>
 
 #include <algorithm>
+#include <cmath>
 
 // bestclient
 #include <game/client/bc_menu_badges.h>
 #include <game/client/components/bestclient/version.h>
+#include <game/client/components/luckging/brand.h>
 // bestclient
 #include <game/client/gameclient.h>
 #include <game/client/ui.h>
@@ -31,8 +33,14 @@ void CMenusStart::RenderStartMenu(CUIRect MainView)
 {
 	GameClient()->m_MenuBackground.ChangePosition(CMenuBackground::POS_START);
 
+	// A restrained dark gradient keeps the existing background and navigation visible.
+	Graphics()->DrawRect4(MainView.x, MainView.y, MainView.w, MainView.h,
+		ColorRGBA(0.012f, 0.025f, 0.022f, 0.82f), ColorRGBA(0.025f, 0.055f, 0.044f, 0.78f),
+		ColorRGBA(0.012f, 0.015f, 0.016f, 0.86f), ColorRGBA(0.015f, 0.034f, 0.028f, 0.83f),
+		IGraphics::CORNER_NONE, 0.0f);
 	const float Rounding = 10.0f;
-	const float VMargin = MainView.w / 2 - 190.0f;
+	const float LayoutScale = std::clamp(std::min(MainView.w / 720.0f, MainView.h / 480.0f), 0.55f, 1.0f);
+	const float VMargin = (MainView.w - std::min(380.0f * LayoutScale, MainView.w * 0.72f)) * 0.5f;
 	const float ExtMenuBottomOffset = 40.0f;
 
 	CUIRect Button;
@@ -82,30 +90,27 @@ void CMenusStart::RenderStartMenu(CUIRect MainView)
 	BcMenuBadges::DrawCornerNew(Graphics(), Ui(), TextRender(), Button);
 	// bestclient
 
-	constexpr float LogoW = 360.0f;
-	constexpr float LogoH = 103.0f;
-	constexpr float LogoGap = 30.0f;
-	constexpr float ButtonH = 40.0f;
-	constexpr float ButtonGap = 5.0f;
+	const float LogoH = 108.0f * LayoutScale;
+	const float LogoGap = 18.0f * LayoutScale;
+	const float ButtonH = 40.0f * LayoutScale;
+	const float ButtonGap = 5.0f * LayoutScale;
 	constexpr int MenuButtonCount = 5;
 	const float ButtonsH = MenuButtonCount * ButtonH + (MenuButtonCount - 1) * ButtonGap;
 	const float TotalBlockH = LogoH + LogoGap + ButtonsH;
 
 	CUIRect Menu;
 	MainView.VMargin(VMargin, &Menu);
+	const float BlockStartY = MainView.y + std::max(0.0f, (MainView.h - TotalBlockH) * 0.42f);
 
-	const float BlockStartY = MainView.y + (MainView.h - TotalBlockH) / 2.0f - 50.0f;
-
-	{
-		const float LogoX = MainView.x + MainView.w / 2.0f - LogoW / 2.0f;
-		const IGraphics::CTextureHandle &LogoTexture = GameClient()->m_Menus.BcLogoTexture();
-		Graphics()->TextureSet(LogoTexture.IsValid() && !LogoTexture.IsNullTexture() ? LogoTexture : g_pData->m_aImages[IMAGE_BANNER].m_Id);
-		Graphics()->QuadsBegin();
-		Graphics()->SetColor(1, 1, 1, 1);
-		IGraphics::CQuadItem LogoQuad(LogoX, BlockStartY, LogoW, LogoH);
-		Graphics()->QuadsDrawTL(&LogoQuad, 1);
-		Graphics()->QuadsEnd();
-	}
+	CUIRect Brand = {Menu.x, BlockStartY, Menu.w, LogoH};
+	CUIRect Logo, Title, Subtitle;
+	Brand.HSplitTop(LogoH * 0.54f, &Logo, &Brand);
+	const bool Animate = g_Config.m_BcAnimations && g_Config.m_BcMainMenuAnimation;
+	const float Pulse = Animate ? 0.92f + 0.08f * std::sin((float)Client()->GlobalTime() * 1.2f) : 1.0f;
+	LuckgingBrand::DrawClover(Graphics(), Logo, LuckgingBrand::Accent().WithAlpha(Pulse));
+	Brand.HSplitTop(LogoH * 0.29f, &Title, &Subtitle);
+	Ui()->DoLabel(&Title, "Luckging", 30.0f * LayoutScale, TEXTALIGN_MC);
+	Ui()->DoLabel(&Subtitle, BcLocalize("Make your own luck"), 11.0f * LayoutScale, TEXTALIGN_MC);
 
 	CUIRect aMenuButtons[MenuButtonCount];
 	{

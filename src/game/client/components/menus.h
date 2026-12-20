@@ -661,6 +661,7 @@ protected:
 
 	// found in menus_settings_general.cpp
 	void RenderSettingsGeneral(CUIRect MainView);
+	void RenderSettingsLuck(CUIRect MainView);
 	void RenderThemeSelection(CUIRect MainView);
 
 	// found in menus_settings_graphics.cpp
@@ -845,6 +846,7 @@ public:
 		// bestclient
 		SETTINGS_TRAINING,
 		// bestclient
+		SETTINGS_LUCK,
 		SETTINGS_LENGTH,
 	};
 

@@ -3316,3 +3316,15 @@ Skip MotD
 [BestClient]
 Hides the server welcome popup when joining. You can still read it in the Info tab.
 == Скрывает приветственное окно сервера при входе. Сообщение можно прочитать во вкладке «Информация».
+
+[BestClient]
+Make your own luck
+== Создавай свою удачу
+
+[BestClient]
+Luck accent color
+== Акцентный цвет Luck
+
+[BestClient]
+Main menu animations
+== Анимации главного меню

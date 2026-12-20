@@ -7,6 +7,9 @@
 #define MACRO_CONFIG_STR(Name, ScriptName, Len, Def, Save, Desc) ;
 #endif
 
+// Luckging branding (stored with other client settings).
+MACRO_CONFIG_COL(LuckAccentColor, luck_accent_color, 0x6EB27A, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Luckging menu accent color")
+
 // Client-side skin
 MACRO_CONFIG_STR(BcPlayerClientSideSkin, bc_player_client_side_skin, 24, "", CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_INSENSITIVE, "Local skin override for the player")
 MACRO_CONFIG_STR(BcDummyClientSideSkin, bc_dummy_client_side_skin, 24, "", CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_INSENSITIVE, "Local skin override for the dummy")
