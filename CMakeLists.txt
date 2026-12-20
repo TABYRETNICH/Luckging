@@ -4116,6 +4116,7 @@ if((GTEST_FOUND OR DOWNLOAD_GTEST) AND SERVER)
     jsonwriter_test.cpp
     linereader_test.cpp
     luckging_layout_test.cpp
+    luckging_config_test.cpp
     mapbugs_test.cpp
     mapitems_test.cpp
     math_test.cpp
